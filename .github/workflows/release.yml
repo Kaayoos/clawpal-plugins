@@ -1,0 +1,130 @@
+name: Release the catalog
+# After a merge to main: build every plugin from the merged source, wait for the owner's
+# approval in the protected "catalog" environment, sign the packages and the index with the
+# plugin key, and publish them on the "catalog" release of this repository.
+#
+# The three jobs keep the key apart from everything else: "build" runs the compiler and the
+# plugins' code but never sees the key; "sign" holds the key but runs no plugin code and no
+# compiler (catalog.py release only reads bytes and signs); "publish" uploads, with write access
+# to releases, but never sees the key. README.md says how to set up the environment and secret.
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/**', 'revoked.json', 'sdk.json', 'tools/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: catalog-release
+  cancel-in-progress: false
+env:
+  RELEASE_TAG: catalog
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.2@sha256:05cbfc42ed2e987b8026722c15bf1d8523d3e4fd1b4ac04d2e4056f5e0918b99
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Read the SDK setting (sdk.json)
+        id: sdk
+        shell: bash
+        run: python3 -c 'import json; s = json.load(open("sdk.json")); print("repository=" + s["repository"]); print("ref=" + s["ref"])' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ steps.sdk.outputs.repository }}
+          ref: ${{ steps.sdk.outputs.ref }}
+          path: .clawpal
+          persist-credentials: false
+          sparse-checkout: |
+            plugins
+            scripts
+            vendor/components/lvgl__lvgl
+      - name: Check and build every plugin
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python tools/catalog.py check
+          python tools/catalog.py build --sdk .clawpal --out build/packages
+          python tools/catalog.py host-tests
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unsigned-packages
+          path: build/packages/*.clawpal-plugin
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    # Required reviewers on this environment make every release wait for the owner's approval,
+    # and its deployment rule (main only) keeps the key away from every other branch.
+    environment: catalog
+    container: espressif/idf:v5.5.2@sha256:05cbfc42ed2e987b8026722c15bf1d8523d3e4fd1b4ac04d2e4056f5e0918b99
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: unsigned-packages
+          path: build/packages
+      - name: Fetch the published catalog
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p previous
+          # The first release has nothing to fetch. Later ones need the index (for the serial
+          # and the published hashes) and the packages it lists (reused byte for byte).
+          if curl -fsSL -o previous/index.json "$GITHUB_SERVER_URL/$GH_REPO/releases/download/$RELEASE_TAG/index.json"; then
+            for name in $(python3 -c 'import json, pathlib; [print(pathlib.PurePosixPath(p["url"]).name) for p in json.load(open("previous/index.json"))["plugins"]]'); do
+              curl -fsSL -o "previous/$name" "$GITHUB_SERVER_URL/$GH_REPO/releases/download/$RELEASE_TAG/$name"
+            done
+          else
+            rm -f previous/index.json
+            echo "No published catalog yet: this is serial 1."
+          fi
+      - name: Sign the packages and the index
+        shell: bash
+        env:
+          PLUGIN_KEY: ${{ secrets.CLAWPAL_PLUGIN_KEY }}
+        run: |
+          [ -n "$PLUGIN_KEY" ] || { echo '::error::Add CLAWPAL_PLUGIN_KEY to the catalog environment (README.md, "Publishing the catalog")'; exit 1; }
+          . /opt/esp/idf/export.sh
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$PLUGIN_KEY" > "$key"
+          python tools/catalog.py release --packages build/packages --key "$key" --out site --previous previous \
+            --base-url "$GITHUB_SERVER_URL/${{ github.repository }}/releases/download/$RELEASE_TAG/"
+          # Check the result the way a client would, with the public half of the same key.
+          python -c 'import sys; from cryptography.hazmat.primitives import serialization as s; k = s.load_pem_private_key(open(sys.argv[1], "rb").read(), None); open("catalog-public.pem", "wb").write(k.public_key().public_bytes(s.Encoding.PEM, s.PublicFormat.SubjectPublicKeyInfo))' "$key"
+          python tools/catalog.py verify site --public-key catalog-public.pem
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: catalog
+          path: site/
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: catalog
+          path: site
+      - name: Publish on the catalog release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --latest=false \
+            --title "Plugin catalog" --notes "The signed ClawPal plugin catalog: index.json, its signature and every plugin package. Updated by the release workflow; don't edit by hand."
+          # Packages first, the index last: a client never sees an index naming a missing package.
+          gh release upload "$RELEASE_TAG" site/*.clawpal-plugin site/*.png --clobber
+          gh release upload "$RELEASE_TAG" site/index.json.sig site/index.json --clobber
