@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A problem with ClawPal itself (the display, the PC app, the SDK)
+    url: https://github.com/Kaayoos/clawpal/issues
+    about: The firmware, the PC app and the plugin SDK live in the main repository.

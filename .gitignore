@@ -1,0 +1,7 @@
+build/
+__pycache__/
+*.clawpal-plugin
+*.elf
+*.pem
+.sim-output/
+.clawpal/

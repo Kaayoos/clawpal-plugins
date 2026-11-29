@@ -1,0 +1,44 @@
+name: A problem with a plugin
+description: A plugin from this catalog crashes, looks wrong or does something it shouldn't.
+labels: [bug]
+body:
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin and version
+      description: As the PC app's Plugins page or the plugin's Info sheet on the display shows it.
+      placeholder: ISS Tracker 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Display and firmware version
+      placeholder: Waveshare 4.3B, ClawPal 0.16.0
+    validations:
+      required: true
+  - type: dropdown
+    id: look
+    attributes:
+      label: Look
+      options: [Crab, Studio, Crab v2, Crastudio, Doesn't matter]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: A photo of the screen helps. If the display turned the plugin off after a crash, say so.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Serial log (optional)
+      description: Lines starting with the plugin's id, and any backtrace. Remove Wi-Fi names, passwords, tokens and addresses first.
+      render: text
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security
+      options:
+        - label: This is not a security problem. (For one, a plugin that steals data or misbehaves on purpose, use the repository's Security tab to report it privately instead.)
+          required: true

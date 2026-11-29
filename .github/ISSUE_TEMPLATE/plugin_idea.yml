@@ -1,0 +1,31 @@
+name: Plugin idea
+description: Suggest a plugin someone could build for the catalog.
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would it show or do?
+      description: One or two sentences. A sketch or a picture of a similar thing helps.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Where would its data come from?
+      description: A public API (link it, and say whether it needs a key or an account), the display itself, or nothing at all.
+  - type: dropdown
+    id: building
+    attributes:
+      label: Would you build it?
+      options:
+        - I'd like to build it myself
+        - I'd help test it
+        - Just an idea
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: The catalog's rules
+      options:
+        - label: It needs no tracking, no credentials and no mining (CONTRIBUTING.md).
+          required: true

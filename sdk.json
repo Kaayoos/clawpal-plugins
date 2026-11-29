@@ -1,0 +1,5 @@
+{
+  "about": "THE ONE SDK SETTING. CI builds and simulates every plugin against ClawPal's main repository at this ref: its plugins/sdk (plugin.py, the headers, the export list) and its display simulator. Point it at a release tag (e.g. v0.16.0) once a ClawPal release ships the plugin SDK. Until then the SDK is unpublished and CI cannot build.",
+  "repository": "Kaayoos/clawpal",
+  "ref": "main"
+}
