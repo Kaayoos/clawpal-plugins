@@ -112,8 +112,8 @@ from where it is (`build.py --plugin`) and changes nothing in the checkout.
 
 CI takes the SDK and the simulator from ClawPal's main repository at the ref in
 [`sdk.json`](sdk.json), the one place to change. It's pinned to a fixed commit, so every build
-uses the same SDK. Once ClawPal 0.16.0 is released, set `ref` to its tag (`v0.16.0`), and raise
-it when a plugin needs a newer API.
+uses the same SDK. It's ClawPal's `v0.16.0` tag today (plugin API 1.1); raise it when a plugin
+needs a newer API.
 
 ## The catalog
 
