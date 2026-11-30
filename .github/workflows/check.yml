@@ -40,8 +40,10 @@ jobs:
           path: .clawpal
           persist-credentials: false
           sparse-checkout: |
+            firmware/main
             plugins
             scripts
+            tests/simulator
             vendor/components/lvgl__lvgl
       - name: Which plugins changed
         id: changed
@@ -72,6 +74,9 @@ jobs:
           python tools/catalog.py check $ids $base
           python tools/catalog.py build $ids --sdk .clawpal --out build/packages
           python tools/catalog.py report $ids --sdk .clawpal --out build/packages | tee build/review/report.md
+          if ! command -v cc >/dev/null && ! command -v gcc >/dev/null; then
+            python -m pip install --require-hashes -r .clawpal/tests/simulator/requirements.txt
+          fi
           python tools/catalog.py host-tests $ids
           cat build/review/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Test the catalog's own release and verify steps (throwaway key)

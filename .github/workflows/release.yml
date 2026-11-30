@@ -38,8 +38,10 @@ jobs:
           path: .clawpal
           persist-credentials: false
           sparse-checkout: |
+            firmware/main
             plugins
             scripts
+            tests/simulator
             vendor/components/lvgl__lvgl
       - name: Check and build every plugin
         shell: bash
@@ -48,6 +50,9 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           python tools/catalog.py check
           python tools/catalog.py build --sdk .clawpal --out build/packages
+          if ! command -v cc >/dev/null && ! command -v gcc >/dev/null; then
+            python -m pip install --require-hashes -r .clawpal/tests/simulator/requirements.txt
+          fi
           python tools/catalog.py host-tests
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
