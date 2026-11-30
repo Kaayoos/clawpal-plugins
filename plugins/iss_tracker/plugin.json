@@ -1,10 +1,10 @@
 {
   "id": "iss_tracker",
   "name": "ISS Tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "ClawPal plugins",
   "license": "MIT",
-  "api": "1.0",
+  "api": "1.1",
   "sources": ["src/iss_tracker.c", "src/orbit.c"],
   "permissions": ["network", "storage", "settings", "autoload"],
   "domains": [
@@ -16,7 +16,7 @@
     "lines": [[30, 50, 42, 50], [58, 50, 70, 50], [19, 44, 19, 56], [81, 44, 81, 56]]
   },
   "settings": [
-    {"key": "place", "type": "text", "label": {"en": "Your place, as the app shows it", "pl": "Twoje miejsce, jak pokazuje je aplikacja"},
+    {"key": "place", "type": "text", "label": {"en": "Your place, when the display has none in Clock & weather", "pl": "Twoje miejsce, gdy wyświetlacz nie ma go w Zegarze i pogodzie"},
      "max_length": 24, "default": "Warsaw"},
     {"key": "latitude", "type": "text", "label": {"en": "Its latitude (north is positive), e.g. 52.23", "pl": "Jego szerokość geograficzna (północ dodatnia), np. 52.23"},
      "max_length": 12, "default": "52.23"},

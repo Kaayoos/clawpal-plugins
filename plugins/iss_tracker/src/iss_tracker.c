@@ -8,7 +8,8 @@
  *   3. Sprites      - small pictures made of plain boxes that move over the map.
  *   4. Networking   - cp_http_get every few seconds, parsing the reply, coping with failure.
  *   5. Animation    - one LVGL timer, a fixed step, smooth motion between network updates.
- *   6. Settings     - values the user sets on the PC, read with cp_store_get.
+ *   6. Settings     - the display's own place and clock (cp_location, cp_clock_24h), and values
+ *                     the user sets for this plugin on the PC, read with cp_store_get.
  *   7. Storage      - remembering things across restarts (and not wearing out the flash).
  *   8. The hooks    - create, show, theme, second, status, wants_screen, destroy.
  *
@@ -99,7 +100,7 @@ static struct {
     bool have_pass, no_pass;
     int64_t pass_retry;
     /* -- settings -- */
-    char place[33];
+    char place[64];  /* the display's place name (up to 63 bytes) or the setting */
     float home_lat, home_lon;
     bool have_home, imperial, open_on_pass;
     /* -- the network -- */
@@ -149,13 +150,15 @@ static void thousands(char *out, size_t size, long n)
     snprintf(out, size, "%ld%c%03ld", n / 1000, strcmp(cp_language(), "pl") ? ',' : ' ', n % 1000);
 }
 
-/* A time of day in the display's time zone, "21:14". */
+/* A time of day in the display's time zone, as the user set the display's clock: "21:14", or
+ * "9:14 PM" with 12-hour times. */
 static void clock_text(char *out, size_t size, int64_t when)
 {
     time_t t = (time_t)when;
     struct tm local;
     localtime_r(&t, &local);
-    strftime(out, size, "%H:%M", &local);
+    strftime(out, size, cp_clock_24h() ? "%H:%M" : "%I:%M %p", &local);
+    if (out[0] == '0' && !cp_clock_24h()) memmove(out, out + 1, strlen(out));
 }
 
 /* One of the eight compass points, from the comma-separated "dirs" string. */
@@ -195,23 +198,33 @@ static bool parse_degrees(const char *text, float limit, float *out)
     return true;
 }
 
-/* The settings come from plugin.json; the user changes them on the PC app's Plugins page and
- * the display calls theme(), which calls this again. Every read has a fallback, because a display
- * with older firmware may not know settings at all. */
+/* Where "home" is: the place the display already knows from its Clock & weather settings
+ * (cp_location), the same one its Weather app uses. The plugin's own place settings from
+ * plugin.json are the fallback, for a display without a place. The user changes either on the
+ * PC, and the display calls theme(), which calls this again. Every read has a fallback, because
+ * a display with older firmware may not know settings at all. */
 static void read_settings(void)
 {
     char text[40];
     float lat = 0, lon = 0;
     bool had = iss.have_home;
     float old_lat = iss.home_lat, old_lon = iss.home_lon;
-    iss.have_home = setting("latitude", text, sizeof(text)) && parse_degrees(text, 90, &lat) &&
-                    setting("longitude", text, sizeof(text)) && parse_degrees(text, 180, &lon);
-    if (!setting("latitude", text, sizeof(text)) && !setting("longitude", text, sizeof(text))) {
-        lat = 52.23f; lon = 21.01f; iss.have_home = true;   /* no settings at all: Warsaw */
+    cp_location_t here;
+    if (cp_location(&here) && here.latitude >= -90 && here.latitude <= 90 && here.longitude >= -180 && here.longitude <= 180) {
+        lat = (float)here.latitude;
+        lon = (float)here.longitude;
+        iss.have_home = true;
+        snprintf(iss.place, sizeof(iss.place), "%s", here.name);
+    } else {
+        iss.have_home = setting("latitude", text, sizeof(text)) && parse_degrees(text, 90, &lat) &&
+                        setting("longitude", text, sizeof(text)) && parse_degrees(text, 180, &lon);
+        if (!setting("latitude", text, sizeof(text)) && !setting("longitude", text, sizeof(text))) {
+            lat = 52.23f; lon = 21.01f; iss.have_home = true;   /* no settings at all: Warsaw */
+        }
+        if (!setting("place", iss.place, sizeof(iss.place)) || !iss.place[0]) { iss.place[0] = '?'; iss.place[1] = 0; }
     }
     iss.home_lat = lat;
     iss.home_lon = lon;
-    if (!setting("place", iss.place, sizeof(iss.place)) || !iss.place[0]) { iss.place[0] = '?'; iss.place[1] = 0; }
     iss.imperial = setting("units", text, sizeof(text)) && !strcmp(text, "imperial");
     iss.open_on_pass = setting("open_on_pass", text, sizeof(text)) && !strcmp(text, "1");
     /* A new place needs a new pass. */

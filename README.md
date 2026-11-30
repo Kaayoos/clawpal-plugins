@@ -101,12 +101,13 @@ python tools/catalog.py check iss_tracker
 python tools/catalog.py build iss_tracker --sdk <ClawPal checkout>
 python tools/catalog.py report iss_tracker --sdk <ClawPal checkout>
 python tools/catalog.py host-tests iss_tracker
-python tools/simulate.py plugins/iss_tracker --clawpal <throwaway ClawPal checkout>
+python tools/simulate.py plugins/iss_tracker --clawpal <ClawPal checkout>
 python tests/test_catalog.py --sdk <ClawPal checkout>
 ```
 
-`build` needs `xtensa-esp32s3-elf-gcc` (an ESP-IDF 5.5.2 shell, or `CLAWPAL_XTENSA_GCC`) and
-`IDF_PATH`. `simulate.py` copies the plugin into the checkout it's given, so give it a copy.
+`build` needs `xtensa-esp32s3-elf-gcc` (an ESP-IDF 5.5.2 shell, or `CLAWPAL_XTENSA_GCC`); the
+SDK carries cJSON's header itself. `simulate.py` builds ClawPal's simulator with the plugin
+from where it is (`build.py --plugin`) and changes nothing in the checkout.
 
 ### The SDK ref
 

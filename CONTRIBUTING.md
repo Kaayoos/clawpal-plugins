@@ -19,7 +19,7 @@ what a machine can (marked **CI**).
      simulator feeds it; see ISS Tracker's).
 3. Build and try it on a real display (`python plugin.py run plugins/<id>` from the SDK), and
    run the checks: `python tools/catalog.py check <id>`, and `python tools/simulate.py
-   plugins/<id> --clawpal <ClawPal checkout copy>` for the screenshots.
+   plugins/<id> --clawpal <ClawPal checkout>` for the screenshots.
 4. Open a pull request and fill in its checklist. CI builds the plugin, posts what it imports and
    attaches screenshots on every screen size and look. Commit those screenshots into
    `plugins/<id>/screenshots/`.
