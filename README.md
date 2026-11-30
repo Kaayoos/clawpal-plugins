@@ -16,12 +16,10 @@ here. The display checks the catalog's signature before it calls a plugin verifi
 
 You need ClawPal firmware and a PC app with plugin support. A display has six plugin slots.
 
-**From the catalog.** In the PC app, open **Settings > Plugins** and click **Browse plugins**,
-which opens this catalog. Download a plugin's `.clawpal-plugin` from the
-[catalog release](https://github.com/Kaayoos/clawpal-plugins/releases/tag/catalog) and install it
-from a file as below. Once the catalog key is set up, catalog plugins carry its signature and
-need no Trust tap on the display; until then they install as unverified, like any file. A
-gallery inside the PC app comes later.
+**From the catalog.** In the PC app (0.16.0 or later), open **Settings > Plugins**. Its gallery
+lists every plugin in this catalog; **Add** installs one on your display and **Update** appears
+when there's a newer version. Catalog plugins carry the catalog's signature, so they install as
+verified and need no Trust tap on the display.
 
 **From a file.** Settings > Plugins > Install plugin from file in the PC app, or with the SDK:
 
