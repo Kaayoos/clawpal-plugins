@@ -50,6 +50,8 @@ choose.
 - `license`: an open-source SPDX id: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib,
   MPL-2.0, LGPL-2.1-or-later, LGPL-3.0-or-later, GPL-2.0-or-later, GPL-3.0-or-later, Unlicense
   or 0BSD. Ask in an issue for another OSI-approved one. **CI**
+  ClawPal's [plugin exception](https://github.com/Kaayoos/clawpal/blob/main/LICENSES/Plugin-exception.txt)
+  lets a plugin built against the SDK use any of these, although ClawPal itself is GPLv3.
 - `api`: the plugin API version it's written for. Its major must be the SDK's, and every
   function it imports must exist in that minor. **CI**
 - `permissions`: `network`, `storage`, `settings`, `autoload`, each only if used, and each
